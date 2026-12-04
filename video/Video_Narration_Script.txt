@@ -1,0 +1,68 @@
+CIS 5190 FINAL PROJECT — NEWS SOURCE CLASSIFICATION
+Video narration for Tianchen Chu, Jason Yang, and Chen Chen
+Visuals run 3:30. Each speaker records their assigned block, then the team
+adds the three audio recordings to News_Source_Classification_Visuals.mp4.
+The MP4 is silent and uses actual predictions from the local validation checkpoint.
+Speak at a comfortable pace and leave a short pause at each visual transition.
+
+TIANCHEN CHU | 0:00–1:05
+
+0:00–0:25 — Task
+"Our project predicts whether an article came from Fox News or NBC News using
+only the text at the end of its URL. In the on-screen example, the input is the
+phrase 'best amazon labor day sales.' The evaluator removes the website, section,
+and article ID. That leaves topic and wording as possible signals. We wanted
+to see what those signals could tell us about the publisher."
+
+0:25–1:05 — Data
+"We began with 4,800 links provided by the course. We collected another 2,600
+article links from each publisher's sitemaps, eliminating duplicate URLs as we
+went. The hostname supplied the training label. We URL-decoded the last path
+segment, stripped page extensions, split the slug into words, and removed
+segments containing digits. We set aside 2,000 titles for validation. We also
+found 91 training rows whose normalized title matched a validation title and
+excluded those rows from the local training run."
+
+JASON YANG | 1:05–2:20
+
+1:05–1:45 — Model
+"Our final model uses four logistic regressions. The first reads a title and
+estimates whether it resembles the course-provided collection or the sitemap
+collection. Two other regressions learn to predict the publisher, one from
+each collection. The gate determines how much weight to put on each of them.
+We then combine their result with a fourth regression trained on the whole
+training set. All four use words, short character sequences, and features
+such as headline length. We selected the blend and decision threshold using
+three-fold cross-validation."
+
+1:45–2:20 — Evaluation
+"These are local results on the same 2,000 titles. The course checkpoint
+reached 74.30 percent. Our pooled linear ensemble reached 86.10 percent,
+and the final mixture reached 86.80 percent, or 1,736 titles correct.
+Direct XGBoost and a small PyTorch neural network scored lower on this
+split. The official benchmark uses the separate hidden News leaderboard
+dataset. Its baseline is 75.50 percent."
+Add the verified team alias and final leaderboard accuracy here before
+recording if the leaderboard result is available. Keep it separate from 86.80%.
+
+CHEN CHEN | 2:20–3:30
+
+2:20–3:00 — Exploratory results
+"We asked whether extra headlines help equally across data sources. We trained
+the same model twice, using the same number of balanced examples. Trained on
+course titles, it scored about 84 percent on other course titles and 76 percent
+on sitemap titles. Training on sitemap titles reversed the pattern. It scored
+about 89 percent on sitemap titles and 71 percent on course titles. With all
+eligible course data held fixed, adding sitemap rows increased overall accuracy
+from 84.20 to 86.80 percent. The course validation subset stayed around
+85 percent, so most of that gain came from the sitemap subset."
+
+3:00–3:30 — Actual predictions
+"Here are three predictions from the saved local checkpoint. It gets the
+holiday shopping title and the vodka headline right, then labels the Ohio
+birthday headline as NBC when the real publisher was Fox News. The model is
+using wording and formatting clues, and those clues can be ambiguous. In
+a follow-up, we would sample both outlets across comparable time periods
+and topics, then test on weeks the model has never seen."
+
+Production note: upload the final narrated video file directly to Gradescope.

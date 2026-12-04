@@ -1,0 +1,32 @@
+{
+  "cv_accuracy": 0.8682513592110254,
+  "validation_accuracy": 0.868,
+  "selected": {
+    "loss": "logistic",
+    "c": 16,
+    "nb_power": 0.75,
+    "smoothing": 1,
+    "char_weight": 0.75,
+    "style_weight": 1
+  },
+  "blend": 0.5,
+  "threshold": 0.55,
+  "validation_by_group": {
+    "provided": {
+      "rows": 982,
+      "accuracy": 0.8503054989816701
+    },
+    "collected": {
+      "rows": 1018,
+      "accuracy": 0.8850687622789783
+    },
+    "FoxNews": {
+      "rows": 983,
+      "accuracy": 0.8240081383519837
+    },
+    "NBC": {
+      "rows": 1017,
+      "accuracy": 0.9105211406096362
+    }
+  }
+}
