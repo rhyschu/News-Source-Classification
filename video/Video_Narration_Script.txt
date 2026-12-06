@@ -2,7 +2,7 @@ CIS 4190/5190 FINAL PROJECT VIDEO
 Identifying Fox News and NBC News from Article URL Headlines
 Tianchen Chu, Jason Yang, and Chen Chen
 
-Aim for about 5:00, including pauses for the charts and demo. Treat
+Aim for about 6:00, including pauses for the charts and demo. Treat
 the timestamps as editing cues. Each teammate records their own
 section. Read the SAY blocks aloud. The ON SCREEN blocks are directions
 for whoever builds the slides and edits the video.
@@ -13,9 +13,9 @@ official url_val16k benchmark. The 75.50% official baseline and the 74.30%
 local baseline come from different sets of titles.
 
 
-TIANCHEN CHU | 0:00–1:22
+TIANCHEN CHU | 0:00–1:32
 
-SLIDE 1 | 0:00–0:30 | The task
+SLIDE 1 | 0:00–0:35 | The task
 ON SCREEN
 Show /best-amazon-labor-day-sales and the two possible answers. Save the
 actual prediction for the demo at the end.
@@ -27,7 +27,7 @@ Labor Day sales.' The website name, section, and article ID are hidden.
 It has to pick Fox News or NBC. We wanted to see how much the topic,
 the wording, and even the way the link is formatted could give away.”
 
-SLIDE 2 | 0:30–1:22 | Building the dataset
+SLIDE 2 | 0:35–1:32 | Building the dataset
 ON SCREEN
 4,800 course URLs plus 2,600 new sitemap URLs from each publisher.
 Show 8,000 training URLs and 2,000 validation URLs, then show 91
@@ -41,29 +41,36 @@ us the label. For the input, we kept the last piece of the link, split
 it into words, and dropped any word with a digit. We set aside 2,000
 titles for validation. Some links looked different at first, but once
 we cleaned them they turned into titles we already had in validation.
-We removed those 91 rows from training, so a model couldn't get credit
-for seeing the exact same title during training.”
+We removed those 91 rows from training. An article can have a different
+web address and still leave the model with the same input, so checking
+for repeated titles mattered even after we removed duplicate URLs.”
 
 
-JASON YANG | 1:22–3:00
+JASON YANG | 1:32–3:34
 
-SLIDE 3 | 1:22–2:08 | The final model
+SLIDE 3 | 1:32–2:40 | How the final model works
 ON SCREEN
-Show one title going to a course expert and a sitemap expert. A gate
-assigns their weights. Blend their score with the pooled predictor's
-score. Keep the diagram free of equations for the narration.
+Show the headline feeding the gate, both experts, and the pooled
+predictor. Animate the gate putting 70% weight on the course expert
+and 30% on the sitemap expert. Label these weights as an illustration.
+Then show the weighted expert score blended 50/50 with the pooled score.
 
 SAY
-“We first trained a pooled ensemble on both collections. Then we tried
-giving each collection its own classifier. Both classifiers look at
-the same headline, but one learned from course links and the other
-learned from sitemap links. A third model, called the gate, decides
-how much weight to give each answer. If a title looks more like a
-course title, the course classifier gets more say. We blend their
-answer with a fourth model trained on both collections. We picked
-the blend and decision threshold using three-fold cross-validation.”
+“Our first model pooled the two collections. For the final model, we
+gave each collection its own classifier. Both are logistic regressions.
+They look at the same things, like words, short character patterns,
+and headline length. Each gives us a score for how likely NBC is.
 
-SLIDE 4 | 2:08–3:00 | Local results and official leaderboard
+Here's where the gate comes in. It looks at the headline and estimates
+which collection it resembles. Say it gives the course collection a
+weight of seventy percent. Then the course classifier gets seventy
+percent of the vote between the two experts, and the sitemap classifier
+gets thirty. We take that combined score and average it with the score
+from a classifier trained on all the training titles. Then we apply a
+threshold to pick NBC or Fox News. We chose the blend and threshold
+using three-fold cross-validation.”
+
+SLIDE 4 | 2:40–3:34 | Local results and official leaderboard
 ON SCREEN
 On the left, show the local validation line chart from the report.
 Use 74.30% for the course baseline, 86.10% for the pooled ensemble,
@@ -83,9 +90,9 @@ model scored [TEAM SCORE] percent, and the course baseline was 75.5
 percent.”
 
 
-CHEN CHEN | 3:00–5:00
+CHEN CHEN | 3:34–6:00
 
-SLIDE 5 | 3:00–3:58 | What helped the model
+SLIDE 5 | 3:34–4:47 | What helped the model
 ON SCREEN
 Show the transfer results from Table 3 first. Then reveal the ablation
 results, 86.80% with style and 81.30% without. Highlight that the ablation
@@ -96,20 +103,25 @@ correct Fox News predictions on this split.
 SAY
 “We wanted to know what the extra data was buying us. We trained one
 model on course titles and another on the same number of sitemap titles.
-Each did better on its own kind of data. Adding more sitemap links helped
-mostly on other sitemap titles. We also wanted to see how much the
-model relied on the way those titles were formatted. We retrained it
-with the same data and settings, leaving out things like headline
-length but keeping the word and character features. Accuracy fell from
-86.8 to 81.3 percent. The interesting part was that style helped it
-get more NBC titles right, and it actually got fewer Fox titles right.”
+The course-trained model got about eighty-four percent on course titles,
+and about seventy-six percent on sitemap titles. Training on sitemap
+titles flipped that pattern. When we added more sitemap links, most
+of the gain was on other sitemap titles.
 
-SLIDE 6 | 3:58–5:00 | Three predictions
+We also wanted to see how much the mixture relied on formatting. We
+retrained it with the same data and settings, leaving out things like
+headline length but keeping the word and character features. Accuracy
+fell from 86.8 to 81.3 percent. With style features, the model got 146
+more NBC titles right and 36 fewer Fox News titles right. So even though
+accuracy went up overall, the two publishers were affected differently.”
+
+SLIDE 6 | 4:47–6:00 | Three predictions
 ON SCREEN
 Send each input through the model on screen, reveal its prediction, and
 then show the true publisher. Use these actual outputs from the local
-mixture checkpoint. Leave a brief pause before revealing the true
-publisher on each example, especially the misclassification.
+mixture checkpoint. Give viewers a few seconds to read each title,
+especially the longer Ohio example. Then reveal the predicted and true
+publisher in separate steps.
 
 Input                                              Predicted   Actual
 best amazon labor day sales                        NBC         NBC
