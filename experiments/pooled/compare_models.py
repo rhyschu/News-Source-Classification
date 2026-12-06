@@ -1,4 +1,4 @@
-"""Compare XGBoost and a PyTorch MLP on Project B headlines. Run: python compare_models.py"""
+"""Compare XGBoost and a PyTorch MLP on Project B headlines. Run: python -m experiments.pooled.compare_models"""
 import csv
 import os
 from pathlib import Path
@@ -17,11 +17,11 @@ import torch
 from torch import nn
 from xgboost import XGBClassifier
 
-from model import FUNCTION_WORDS, words_of
+from .model import FUNCTION_WORDS, words_of
 from preprocess import prepare_data
 
 
-DATA = Path(__file__).resolve().parent / "data"
+DATA = Path(__file__).resolve().parents[2] / "data"
 SEED = 42
 
 

@@ -12,7 +12,7 @@ REPORT_NAME = "CIS5190_News_Source_Classification_Report.pdf"
 
 
 def ablation_macros():
-    path = REPORT_DIR.parent / "News-Source-Mixture" / "run" / "style_ablation.json"
+    path = REPORT_DIR.parent / "results" / "style_ablation.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     validation = data["validation"]
     values = {}

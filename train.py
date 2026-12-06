@@ -1,22 +1,16 @@
-"""Train on CPU in Colab: python train.py --trials 24 --folds 3 --output model.pt
-
-Search uses grouped, out-of-fold predictions on train.csv. The default model.pt
-excludes validation.csv. --refit-all additionally writes model_all.pt after
-evaluating the train-only checkpoint. Upload a checkpoint, model.py and preprocess.py.
-"""
+"""Colab: python train.py --refit-all --output model.pt"""
 import argparse
-import itertools
+import csv
 import json
 import os
-import random
 import tempfile
-import time
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import torch
 from scipy.sparse import csr_matrix
+from scipy.special import expit
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.svm import LinearSVC
@@ -88,104 +82,6 @@ def fit(matrix, labels, config, seed):
     return weights, float(estimator.intercept_[0])
 
 
-def candidates(count, seed):
-    initial = [
-        Config("logistic", 4, 0, 1, 1, 1),
-        Config("squared_hinge", 1, 0.75, 1, 1, 0.6),
-        Config("logistic", 4, 0.5, 1, 0, 1),
-    ]
-    grid = [Config(*p) for p in itertools.product(
-        ("logistic", "squared_hinge"), (0.25, 1, 4, 16), (0, 0.5, 0.75, 1),
-        (0.5, 1, 3), (0, 0.5, 1, 1.5), (0.35, 0.6, 1, 1.5))
-        if (p[2] or p[3] == 1)]
-    rng = random.Random(seed)
-    rng.shuffle(grid)
-    options = list(dict.fromkeys(initial + grid))
-    if not 1 <= count <= len(options):
-        raise ValueError(f"--trials must be between 1 and {len(options)}")
-    return options[:count]
-
-
-def make_model(weights, bias, use_chars):
-    model = Model()
-    model.weights.copy_(torch.from_numpy(weights))
-    model.bias.fill_(bias)
-    model.use_chars.fill_(use_chars)
-    return model.eval()
-
-
-def benchmark(texts, use_chars):
-    # All candidates with the same feature families have the same inference path.
-    model = make_model(np.zeros(WIDTH, dtype=np.float32), 0, use_chars)
-    model.predict(texts[:32])
-    times = []
-    for _ in range(3):
-        start = time.perf_counter()
-        for i in range(0, len(texts), 32):
-            model.predict(texts[i:i + 32])
-        times.append(1000 * (time.perf_counter() - start) / len(texts))
-    return float(np.median(times))
-
-
-def search(matrix, texts, labels, keys, configs, folds, seed):
-    splitter = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=seed)
-    splits = list(splitter.split(matrix, labels, keys))
-    sample = random.Random(seed).sample(texts, min(len(texts), 256))
-    latency = {mode: benchmark(sample, mode) for mode in {bool(c.char_weight) for c in configs}}
-    records = []
-    normalized = []
-    for n, config in enumerate(configs, 1):
-        margins = np.empty(len(labels), dtype=np.float32)
-        for train_idx, test_idx in splits:
-            weights, bias = fit(matrix[train_idx], labels[train_idx], config, seed)
-            margins[test_idx] = matrix[test_idx] @ weights + bias
-        # Prefer a zero offset if several thresholds have identical accuracy.
-        thresholds = (0, -0.05, 0.05, -0.15, 0.15)
-        threshold = max(thresholds, key=lambda t: np.count_nonzero((margins > t) == labels))
-        correct = int(np.count_nonzero((margins > threshold) == labels))
-        ms = latency[bool(config.char_weight)]
-        record = dict(config=asdict(config), threshold=threshold,
-                      cv_accuracy=correct / len(labels), cpu_ms_per_headline=ms)
-        records.append(record)
-        scale = max(float(np.std(margins)), 1e-6)
-        record["scale"] = scale
-        normalized.append((margins - threshold) / scale)
-        print(f"Trial {n}/{len(configs)}  CV accuracy {record['cv_accuracy']:.4f}  {config}", flush=True)
-
-    # Average a shortlist of out-of-fold margins. A mixture of linear scores is
-    # itself linear, so the deployed ensemble still has only one weight vector.
-    ranked = sorted(range(len(records)), key=lambda i: (-records[i]["cv_accuracy"],
-                                                        records[i]["cpu_ms_per_headline"]))
-    choices = []
-    for count in (1, 3, 5, 9):
-        if count > len(ranked):
-            continue
-        chosen = ranked[:count]
-        scores = np.mean([normalized[i] for i in chosen], axis=0)
-        accuracy = float(np.mean((scores > 0) == labels))
-        ms = latency[any(configs[i].char_weight for i in chosen)]
-        choices.append(dict(members=chosen, cv_accuracy=accuracy, cpu_ms_per_headline=ms))
-    best = max(choices, key=lambda row: (row["cv_accuracy"], -row["cpu_ms_per_headline"]))
-    best["members"] = [records[i] for i in best["members"]]
-    print(f"Selected {len(best['members'])} model(s), CV accuracy {best['cv_accuracy']:.4f}")
-    return best, records
-
-
-def refit(matrix, labels, best, seed):
-    members = best["members"]
-    weights = np.zeros(WIDTH, dtype=np.float32)
-    bias = 0.0
-    use_chars = False
-    for member in members:
-        config = Config(**member["config"])
-        coef, intercept = fit(matrix, labels, config, seed)
-        factor = 1 / (len(members) * member["scale"])
-        weights += factor * coef
-        bias += factor * (intercept - member["threshold"])
-        use_chars |= bool(config.char_weight)
-    return make_model(weights, bias, use_chars)
-
-
 def save_model(model, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".pt", delete=False) as tmp:
@@ -197,49 +93,93 @@ def save_model(model, path):
         Path(name).unlink(missing_ok=True)
 
 
+def urls(path):
+    with path.open(encoding="utf-8", newline="") as stream:
+        return [row["url"].strip() for row in csv.DictReader(stream)]
+
+
+def fit_heads(matrix, labels, provided, rows, config, seed):
+    sets = [(rows, provided), (rows[provided[rows]], labels),
+            (rows[~provided[rows]], labels), (rows, labels)]
+    heads = []
+    for subset, target in sets:
+        if len(np.unique(target[subset])) != 2:
+            raise ValueError("Each training fold must contain both publishers in both collection groups.")
+        heads.append(fit(matrix[subset], target[subset], config, seed))
+    weights, biases = zip(*heads)
+    return np.stack(weights), np.asarray(biases, dtype=np.float32)
+
+
+def search(matrix, labels, provided, keys, folds, seed):
+    cv = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=seed)
+    splits = list(cv.split(matrix, labels, keys))
+    best_correct = -1
+    for c in (1, 4, 16):
+        for nb_power in (0, 0.75):
+            config = Config("logistic", c, nb_power, 1, 0.75, 1)
+            experts = np.empty(len(labels))
+            pooled = np.empty(len(labels))
+            for train_idx, test_idx in splits:
+                weights, bias = fit_heads(matrix, labels, provided, train_idx, config, seed)
+                gate, p, q, all_rows = expit(matrix[test_idx] @ weights.T + bias).T
+                experts[test_idx] = gate * p + (1 - gate) * q
+                pooled[test_idx] = all_rows
+            for blend in (1, 0.75, 0.5):
+                score = blend * experts + (1 - blend) * pooled
+                for threshold in (0.45, 0.5, 0.55):
+                    correct = int(np.count_nonzero((score > threshold) == labels))
+                    if correct > best_correct:
+                        best_correct = correct
+                        best = (config, blend, threshold)
+            print(f"C={c} NB={nb_power}  best CV accuracy so far {best_correct/len(labels):.4f}", flush=True)
+    return best, best_correct / len(labels)
+
+
+def refit(matrix, labels, provided, choice, seed):
+    config, blend, threshold = choice
+    weights, bias = fit_heads(matrix, labels, provided, np.arange(len(labels)), config, seed)
+    model = Model()
+    model.weights.copy_(torch.from_numpy(weights))
+    model.bias.copy_(torch.from_numpy(bias))
+    model.blend.fill_(blend)
+    model.threshold.fill_(threshold)
+    return model.eval()
+
+
 def main():
-    root = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--train-csv", type=Path, default=root / "data/train.csv")
-    parser.add_argument("--val-csv", type=Path, default=root / "data/validation.csv")
-    parser.add_argument("--trials", type=int, default=24, help="Number of unique configurations to compare")
+    parser.add_argument("--data-dir", type=Path, default=Path(__file__).resolve().parent / "data")
+    parser.add_argument("--output", type=Path, default=Path("model.pt"))
+    parser.add_argument("--refit-all", action="store_true")
     parser.add_argument("--folds", type=int, default=3)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--output", type=Path, default=Path("model.pt"))
-    parser.add_argument("--refit-all", action="store_true", help="Also train a submission checkpoint on train + validation")
     args = parser.parse_args()
-    if args.output.suffix.lower() not in {".pt", ".pth"}:
-        parser.error("--output must end in .pt or .pth")
     torch.set_num_threads(1)
-    configs = candidates(args.trials, args.seed)
-    train_text, train_y = read_data(args.train_csv)
-    valid_text, valid_y = read_data(args.val_csv)
-    valid_keys = {headline_key(t) for t in valid_text}
-    keys = [headline_key(t) for t in train_text]
-    keep = [i for i, key in enumerate(keys) if key not in valid_keys]
-    texts = [train_text[i] for i in keep]
-    labels = train_y[keep]
-    keys = [keys[i] for i in keep]
-    min_groups = min(len({k for k, y in zip(keys, labels) if y == cls}) for cls in (0, 1))
-    if not 2 <= args.folds <= min_groups:
-        parser.error(f"--folds must be between 2 and {min_groups} for these data")
-    overlap = len(train_text) - len(texts)
-    print(f"Search on {len(texts)} rows, excluding {overlap} that match held-out headlines.", flush=True)
-    matrix = encode(texts)
-    best, records = search(matrix, texts, labels, keys, configs, args.folds, args.seed)
-    model = refit(matrix, labels, best, args.seed)
-    predictions = model.predict(valid_text)
-    acc = float(np.mean(np.array(predictions) == np.array(LABELS)[valid_y]))
+    train, val = (args.data_dir / name for name in ("train.csv", "validation.csv"))
+    original_urls = set(urls(args.data_dir / "provided_url.csv"))
+    x, y = read_data(train)
+    v, vy = read_data(val)
+    origin = np.array([u in original_urls for u in urls(train)])
+    valid_origin = np.array([u in original_urls for u in urls(val)])
+    keys = np.array([headline_key(t) for t in x])
+    keep = ~np.isin(keys, [headline_key(t) for t in v])
+    matrix = encode([t for t,k in zip(x,keep) if k])
+    choice, cv = search(matrix, y[keep], origin[keep], keys[keep], args.folds, args.seed)
+    model = refit(matrix, y[keep], origin[keep], choice, args.seed)
     save_model(model, args.output)
-    print(f"Held-out accuracy {acc:.4f}  error {1 - acc:.4f}  checkpoint {args.output}", flush=True)
-    report = dict(seed=args.seed, folds=args.folds, train_rows=len(texts), excluded_rows=overlap,
-                  validation_rows=len(valid_y), validation_accuracy=acc, best=best, trials=records)
+    correct = np.array(model.predict(v)) == np.array(LABELS)[vy]
+    report = {"cv_accuracy": cv, "validation_accuracy": float(correct.mean()),
+              "selected": vars(choice[0]), "blend": choice[1], "threshold": choice[2],
+              "validation_by_group": {}}
+    for name, mask in [("provided",valid_origin), ("collected",~valid_origin),
+                       ("FoxNews",vy==0), ("NBC",vy==1)]:
+        if mask.any():
+            report["validation_by_group"][name] = {"rows": int(mask.sum()), "accuracy": float(correct[mask].mean())}
     args.output.with_suffix(".json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=2), flush=True)
     if args.refit_all:
-        all_model = refit(encode(train_text + valid_text), np.concatenate([train_y, valid_y]), best, args.seed)
-        all_path = args.output.with_stem(args.output.stem + "_all")
-        save_model(all_model, all_path)
-        print(f"Refit on all {len(train_y) + len(valid_y)} labeled rows: {all_path}")
+        full = refit(encode(x + v), np.concatenate([y, vy]), np.concatenate([origin, valid_origin]), choice, args.seed)
+        save_model(full, args.output.with_stem(args.output.stem + "_all"))
 
 
 if __name__ == "__main__":

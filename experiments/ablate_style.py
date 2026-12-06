@@ -66,10 +66,10 @@ def evaluate(data_dir, model_report, seed):
 
 
 def main():
-    root = Path(__file__).resolve().parent
+    root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=root / "data")
-    parser.add_argument("--model-report", type=Path, default=root / "run" / "model.json")
+    parser.add_argument("--model-report", type=Path, default=root / "results" / "model.json")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     torch.set_num_threads(1)

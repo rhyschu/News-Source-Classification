@@ -256,13 +256,13 @@ The final model correctly classified \emph{best amazon labor day sales} as NBC. 
 
 \textbf{Code and data.} The \href{\repolink}{GitHub repository} contains the collection notebook, CSV splits, training scripts, baseline, and CPU evaluator \citep{repository}. \textbf{Hugging Face Dataset.} \datasetlink
 
-\textbf{Reproduction.} Run the commands below in \texttt{News-Source-Mixture/}.
+\textbf{Reproduction.} Run the commands below from the repository root.
 \begin{quote}
 \ttfamily
-python train.py --output run/model.pt\\
-python ablate\_style.py
+python train.py --output artifacts/model.pt\\
+python -m experiments.ablate\_style
 \end{quote}
-The training flag \texttt{--refit-all} also writes \texttt{run/model\_all.pt}, the checkpoint refit on all 10,000 rows for leaderboard inference.
+The training flag \texttt{--refit-all} also writes \texttt{artifacts/model\_all.pt}, the checkpoint refit on all 10,000 rows for leaderboard inference.
 
 \begin{thebibliography}{3}
 \setlength{\itemsep}{0pt}
