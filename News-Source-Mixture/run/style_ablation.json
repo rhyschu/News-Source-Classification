@@ -1,0 +1,51 @@
+{
+  "training_rows": 7909,
+  "excluded_title_overlap_rows": 91,
+  "validation": {
+    "all": {
+      "rows": 2000,
+      "full_correct": 1736,
+      "without_style_correct": 1626,
+      "full_only_correct": 207,
+      "without_style_only_correct": 97
+    },
+    "course": {
+      "rows": 982,
+      "full_correct": 835,
+      "without_style_correct": 800,
+      "full_only_correct": 90,
+      "without_style_only_correct": 55
+    },
+    "sitemap": {
+      "rows": 1018,
+      "full_correct": 901,
+      "without_style_correct": 826,
+      "full_only_correct": 117,
+      "without_style_only_correct": 42
+    },
+    "FoxNews": {
+      "rows": 983,
+      "full_correct": 810,
+      "without_style_correct": 846,
+      "full_only_correct": 49,
+      "without_style_only_correct": 85
+    },
+    "NBC": {
+      "rows": 1017,
+      "full_correct": 926,
+      "without_style_correct": 780,
+      "full_only_correct": 158,
+      "without_style_only_correct": 12
+    }
+  },
+  "slug_width_counts": {
+    "FoxNews": {
+      "equal_to_70": 28,
+      "over_70": 613
+    },
+    "NBC": {
+      "equal_to_70": 101,
+      "over_70": 53
+    }
+  }
+}
