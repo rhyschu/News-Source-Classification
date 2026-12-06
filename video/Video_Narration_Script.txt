@@ -26,24 +26,22 @@ excluded those rows from the local training run."
 JASON YANG | 1:05–2:20
 
 1:05–1:45 — Model
-"Our final model uses four logistic regressions. The first reads a title and
-estimates whether it resembles the course-provided collection or the sitemap
-collection. Two other regressions learn to predict the publisher, one from
-each collection. The gate determines how much weight to put on each of them.
-We then combine their result with a fourth regression trained on the whole
-training set. All four use words, short character sequences, and features
-such as headline length. We selected the blend and decision threshold using
-three-fold cross-validation."
+"We noticed that a model trained on course links struggled with links from the
+sitemaps, and vice versa. So we trained one publisher classifier on each set.
+For a new title, another model estimates which collection it looks more like.
+We use that estimate to decide how much to trust each classifier, then average
+the result with a classifier trained on both collections. We chose the blend
+and decision threshold using three-fold cross-validation."
 
 1:45–2:20 — Evaluation
-"These are local results on the same 2,000 titles. The course checkpoint
-reached 74.30 percent. Our pooled linear ensemble reached 86.10 percent,
-and the final mixture reached 86.80 percent, or 1,736 titles correct.
-Direct XGBoost and a small PyTorch neural network scored lower on this
-split. The official benchmark uses the separate hidden News leaderboard
-dataset. Its baseline is 75.50 percent."
-Add the verified team alias and final leaderboard accuracy here before
-recording if the leaderboard result is available. Keep it separate from 86.80%.
+"On our 2,000 validation titles, the course baseline got 74.3 percent right,
+the pooled ensemble got 86.1 percent, and the mixture got 86.8 percent.
+We also retrained the mixture without features like headline length and
+function-word patterns. Accuracy fell to 81.3 percent, with most of the
+loss on NBC titles. The course leaderboard uses a different set of titles.
+Its baseline is 75.5 percent."
+Before recording, add the team’s verified leaderboard score and update the
+visuals to show it beside the 75.5 percent official baseline.
 
 CHEN CHEN | 2:20–3:30
 
