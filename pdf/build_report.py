@@ -1,4 +1,4 @@
-"""Build the five-page course report with pdfLaTeX and the NeurIPS style."""
+"""Build the course report from its LaTeX source and saved ablation results."""
 
 import json
 import shutil
@@ -37,8 +37,7 @@ def ablation_macros():
 def main():
     with TemporaryDirectory(prefix="news-report-") as directory:
         build = Path(directory)
-        for source in ("report.tex", "neurips_2026.sty"):
-            shutil.copyfile(REPORT_DIR / source, build / source)
+        shutil.copyfile(REPORT_DIR / "report.tex", build / "report.tex")
         (build / "ablation_values.tex").write_text(ablation_macros(), encoding="ascii")
 
         command = ["pdflatex", "-no-shell-escape", "-halt-on-error", "-interaction=nonstopmode", "report.tex"]

@@ -1,16 +1,13 @@
-\documentclass{article}
-\PassOptionsToPackage{numbers,square}{natbib}
-\usepackage[preprint]{neurips_2026}
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,booktabs,float,microtype}
 \usepackage{pgfplots}
-\usepackage[hidelinks]{hyperref}
+\usepackage[colorlinks,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 \pgfplotsset{compat=1.18}
 \input{ablation_values.tex}
-
-\makeatletter
-\renewcommand{\@noticestring}{CIS 4190/5190 course project, Fall 2026.}
-\makeatother
+\setlength{\parskip}{8pt}
+\setlength{\parindent}{0pt}
 \raggedbottom
 
 \definecolor{modelblue}{HTML}{1D4E73}
@@ -31,30 +28,30 @@
 \newcommand{\datasetlink}{Published dataset link pending confirmation.}
 \newcommand{\teamresult}{Team alias and score pending confirmation.}
 
-\title{Identifying Fox News and NBC News\\
-from Article URL Headlines}
-\author{
-  Tianchen Chu, Jason Yang, and Chen Chen\\
-  CIS 4190/5190 Applied Machine Learning\\
-  Fall 2026, Track B
-}
-
 \begin{document}
-\maketitle
+\thispagestyle{plain}
+\begin{center}
+\setlength{\fboxsep}{7pt}
+\fbox{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+CIS 4190/5190: Applied Machine Learning \hfill Fall 2026
 
-\begin{abstract}
-We study whether the words at the end of an article URL are enough to distinguish Fox News from NBC News. We combine 4,800 course-provided links with 5,200 links collected from publisher sitemaps. On 2,000 local validation articles, a collection-aware mixture reaches 86.80\% accuracy, compared with 74.30\% for the course baseline and 86.10\% for our pooled linear ensemble. In a matched-size comparison, models trained on one collection lose accuracy on the other. Adding more sitemap links mainly helps on sitemap articles. Removing headline style features from the mixture lowers local accuracy to \NoStyleAccuracy, with most of the loss on NBC titles.
-\end{abstract}
+\centering
+\textbf{\large Identifying Fox News and NBC News from Article URL Headlines}
+
+\raggedright
+\textit{Team Members: Tianchen Chu, Jason Yang, and Chen Chen \hfill Project: News Source}
+\end{minipage}}
+\end{center}
 
 \section{Introduction}
 
-The course task asks us to identify the publisher from the headline part of an article URL. At inference, the input omits the domain, section, and article ID \citep{course}. For example, the model sees \texttt{/best-amazon-labor-day-sales} and predicts one of two publishers. Topic and wording can both help, and choices such as how long a headline slug can be may leave clues of their own.
+We study whether the words at the end of an article URL can distinguish Fox News from NBC News. At inference, the input omits the domain, section, and article ID \cite{course}. We combined 4,800 course-provided links with 5,200 links from publisher sitemaps and trained a collection-aware mixture of logistic regressions. It reached 86.80\% accuracy on 2,000 local validation articles, compared with 74.30\% for the course baseline and 86.10\% for our pooled linear ensemble.
 
-We first trained a pooled model on all available links. Since the course links and the new sitemap links may come from different periods or sections, we also trained models that specialize in each collection. We compare these approaches on a common validation split, then test how well each source transfers and how much the final model depends on headline style.
+In matched-size experiments, models trained on one collection lost accuracy on the other. Adding more sitemap links mainly helped on sitemap articles. Removing headline style features lowered the mixture's local accuracy to \NoStyleAccuracy, with most of the loss on NBC titles.
 
-\section{Data collection and preparation}
+\section{Core Components}
 
-\subsection{Collection}
+\subsection{Data Collection and Dataset}
 
 We followed the XML sitemap indexes of Fox News and NBC News to their article lists. The collection notebook kept URLs from the expected hostnames, skipped links already collected or present in the starter set, and paused for one second between requests. We kept 2,600 additional links per publisher. Taking links in sitemap order may overrepresent particular publication periods or sections.
 
@@ -75,23 +72,19 @@ Local validation CSV & 983 & 1,017 & 2,000 \\
 \end{tabular*}
 \end{table}
 
-\newpage
-
-\subsection{Preprocessing and split}
-
 We use the hostname to assign the label. To build the input, we decode the last path segment, strip common page extensions, split on hyphens and underscores, and remove words containing digits. The feature extractor lowercases and tokenizes the remaining text. It keeps function words such as \emph{the} and \emph{with}, whose placement may reflect headline style. The submission preserves the original input row order.
 
 We shuffled the combined URLs with seed 42 and reserved 2,000 rows for local validation. The full URLs in the split were disjoint, but 91 training rows matched a validation title after token normalization. We excluded those training rows for local model selection and fitting, leaving 7,909 rows. Cross-validation kept matching titles in the same fold. The local evaluator strips each URL down to its headline part before calling the classifier.
 
-\section{Models}
+\subsection{Model Design}
 
-\subsection{Course baseline and sparse features}
+\subsubsection{Course baseline and sparse features}
 
 The course baseline averages learned embeddings of hashed tokens and feeds the result into a small neural network. Our first alternative was a pooled ensemble of logistic regressions and linear SVMs using sparse word, character, and style features.
 
 We hash the three feature families into separate namespaces with CRC32. Word features include unigrams, adjacent and skip bigrams, and first and last words. Character features are within-word 3- to 5-grams with boundary markers. Style features include headline length, token count, last-word shape, and function-word patterns. We use binary occurrences and divide within each family by the square root of its number of active features. We estimate smoothed class-conditional document frequencies inside each training fold and fold the resulting feature weights into the fitted coefficients.
 
-\subsection{Collection-aware mixture}
+\subsubsection{Collection-aware mixture}
 
 The mixture combines four logistic regressions. The gate $g(x)$ estimates whether the input resembles the course collection. The two experts, $p_c(x)$ and $p_s(x)$, estimate the probability of NBC using course and sitemap titles, respectively. A fourth predictor $p_a(x)$ is trained on both collections.
 
@@ -102,7 +95,7 @@ The mixture combines four logistic regressions. The gate $g(x)$ estimates whethe
 
 We predict NBC when $S(x)$ exceeds the selected threshold and Fox News otherwise. Collection membership supplies the gate's training label and determines which rows train each expert. At inference the gate estimates collection origin from the headline alone.
 
-\subsection{Tuning and deployment}
+\subsubsection{Tuning and deployment}
 
 We used three-fold stratified group cross-validation on the training split. The grid combined $C \in \{1,4,16\}$, Naive Bayes reweighting exponent $\{0,0.75\}$, blend $w \in \{0.50,0.75,1.00\}$, and decision threshold $\{0.45,0.50,0.55\}$. We fit six model configurations and reused their out-of-fold predictions to compare all 54 settings. The chosen values were $C=16$, exponent $0.75$, $w=0.50$, and threshold $0.55$, with 86.83\% out-of-fold accuracy.
 
@@ -110,9 +103,9 @@ The inference implementation uses NumPy and PyTorch on CPU. The four weight vect
 
 \newpage
 
-\section{Evaluation}
+\subsection{Evaluation and Model Performance}
 
-\subsection{Local model comparison}
+\subsubsection{Local model comparison}
 
 Accuracy is the share of titles assigned to the correct publisher. We scored every checkpoint on the same 2,000 validation titles, including the course baseline. Figure~\ref{fig:models} shows the main development milestones, and Table~\ref{tab:models} also includes the XGBoost and MLP comparisons.
 
@@ -157,15 +150,19 @@ Collection-aware logistic mixture & \textbf{1,736} & \textbf{86.80\%} \\
 
 The mixture gains 12.50 percentage points over the course checkpoint and 0.70 points over the pooled ensemble. It correctly classifies 810 of 983 Fox News titles and 926 of 1,017 NBC titles. Because it had the highest accuracy on the local split, we selected it for the leaderboard refit.
 
-\subsection{Official benchmark}
+\subsubsection{Official benchmark}
 
-The public leaderboard listed an official baseline of 75.50\% on 8,000 hidden \texttt{url\_val16k} titles as of December 5 \citep{leaderboard}. The local scores above use our independently assembled split of 2,000 titles. \textbf{Team leaderboard result.} \teamresult
+The public leaderboard listed an official baseline of 75.50\% on 8,000 hidden \texttt{url\_val16k} titles as of December 5 \cite{leaderboard}. The local scores above use our independently assembled split of 2,000 titles. \textbf{Team leaderboard result.} \teamresult
+
+\textbf{Code and data.} The \href{\repolink}{GitHub repository} contains the collection notebook, CSV splits, training scripts, baseline, and CPU evaluator \cite{repository}. \textbf{Hugging Face Dataset.} \datasetlink
+
+\textbf{Reproduction.} From the repository root, run \texttt{python train.py -{}-output artifacts/model.pt} and \texttt{python -m experiments.ablate\_style}. The training flag \texttt{-{}-refit-all} also writes \texttt{artifacts/model\_all.pt}, the checkpoint refit on all 10,000 rows for leaderboard inference.
 
 \newpage
 
-\section{Exploration: transfer across collections}
+\section{Exploratory Components}
 
-\subsection{Matched-size training}
+\subsection{Transfer Across Collections}
 
 We asked how well a model trained on one collection would work on the other. We trained the same pooled linear ensemble twice, using 3,706 publisher-balanced titles from the course collection in one run and 3,706 from the sitemap collection in the other. We identified course titles by comparing their raw URLs with the original course-provided list. Both runs used the same two validation subsets.
 
@@ -185,7 +182,7 @@ New sitemap links & 70.57\% & \textbf{88.61\%} \\
 
 Switching to sitemap-only training lowers accuracy by 13.75 percentage points on course titles and raises it by 12.28 points on sitemap titles. Topics, publication dates, and URL formatting could each contribute to this gap.
 
-\subsection{Training-set size}
+\subsubsection{Training-set size}
 
 Figure~\ref{fig:curve} shows how validation accuracy changes with training size. The model settings stay fixed, and the samples are drawn within publisher and collection source. Each of the first three points averages three seeded draws. The last point uses all 7,909 eligible training rows.
 
@@ -219,9 +216,7 @@ In a separate run, we kept all 3,736 eligible course training rows fixed and inc
 
 \newpage
 
-\section{Exploration: headline style}
-
-\subsection{Feature ablation}
+\subsection{Headline-Style Ablation}
 
 In local validation, \NBCAtSeventy{} NBC titles and \FoxAtSeventy{} Fox News titles were exactly 70 characters after tokenization. Among titles over 70 characters, \FoxOverSeventy{} were from Fox News and \NBCOverSeventy{} were from NBC. The distribution suggests that formatting is a source of predictive information, and a publisher could change it by altering how it generates URLs.
 
@@ -244,25 +239,17 @@ All (\AllRows) & \AllNoStyle & \AllFull & \AllChange \\
 
 Removing style features lowers overall accuracy from \FullAccuracy{} to \NoStyleAccuracy. Including them helps the mixture identify NBC more often and reduces the number of Fox News titles it gets right at the selected threshold.
 
-\subsection{Errors and limitations}
+\subsubsection{Errors and limitations}
 
 The final model correctly classified \emph{best amazon labor day sales} as NBC. It also assigned NBC to \emph{ohio woman celebrates birthday fireball shots life of party}, which came from Fox News. Stories about the same event can still appear in both splits after exact-title filtering. A follow-up evaluation could hold out later months or entire events to test whether the apparent style signal transfers.
 
-\section{Team contributions and reproducibility}
+\section{Team Contributions}
 
 \textbf{Tianchen Chu} collected the sitemap URLs and prepared the data split.
+
 \textbf{Chen Chen} developed the mixture, compared models, and drafted the report.
-\textbf{Jason Yang} added the headline-style ablation and reproduced the local validation result. He revised the report and wrote the six-minute video script, including the slide directions and prediction walkthrough.
 
-\textbf{Code and data.} The \href{\repolink}{GitHub repository} contains the collection notebook, CSV splits, training scripts, baseline, and CPU evaluator \citep{repository}. \textbf{Hugging Face Dataset.} \datasetlink
-
-\textbf{Reproduction.} Run the commands below from the repository root.
-\begin{quote}
-\ttfamily
-python train.py --output artifacts/model.pt\\
-python -m experiments.ablate\_style
-\end{quote}
-The training flag \texttt{--refit-all} also writes \texttt{artifacts/model\_all.pt}, the checkpoint refit on all 10,000 rows for leaderboard inference.
+\textbf{Jason Yang} ran the headline-style ablation, reproduced the local validation result, revised the report, and wrote the six-minute video script with slide directions and a prediction walkthrough.
 
 \begin{thebibliography}{3}
 \setlength{\itemsep}{0pt}
