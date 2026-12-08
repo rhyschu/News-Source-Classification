@@ -9,7 +9,6 @@ from torch import nn
 
 
 LABELS = ("FoxNews", "NBC")
-# Disjoint namespaces allow training to adjust the influence of each feature family.
 WORD_DIM = 1 << 18
 CHAR_DIM = 1 << 17
 STYLE_DIM = 1 << 13

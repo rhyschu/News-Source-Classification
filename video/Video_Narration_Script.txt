@@ -2,17 +2,6 @@ CIS 4190/5190 FINAL PROJECT VIDEO
 Identifying Fox News and NBC News from Article URL Headlines
 Tianchen Chu, Jason Yang, and Chen Chen
 
-Aim for about 6:00, including pauses for the charts and demo. Treat
-the timestamps as editing cues. Each teammate records their own
-section. Read the SAY blocks aloud. The ON SCREEN blocks are directions
-for whoever builds the slides and edits the video.
-
-Before recording, fill in [TEAM SCORE] and put the team's alias on slide 4.
-Check that the score belongs to the final mixture checkpoint and the
-official url_val16k benchmark. The 75.50% official baseline and the 74.30%
-local baseline come from different sets of titles.
-
-
 TIANCHEN CHU | 0:00–1:32
 
 SLIDE 1 | 0:00–0:35 | The task
@@ -21,11 +10,13 @@ Show /best-amazon-labor-day-sales and the two possible answers. Save the
 actual prediction for the demo at the end.
 
 SAY
-“Could you tell who published a story from just the words at the end of
-its link? That's our task. The model sees something like 'best Amazon
-Labor Day sales.' The website name, section, and article ID are hidden.
-It has to pick Fox News or NBC. We wanted to see how much the topic,
-the wording, and even the way the link is formatted could give away.”
+“Hi my name is Tianchen. Now I will begin our presentation on the new 
+source classification project. Could you tell who published a story from 
+just the words at the end of its link? That's our task. The model sees 
+something like 'best Amazon Labor Day sales.' The website name, section, 
+and article ID are hidden. It has to pick Fox News or NBC. We wanted to 
+see how much the topic, the wording, and even the way the link is formatted 
+could give away.”
 
 SLIDE 2 | 0:35–1:32 | Building the dataset
 ON SCREEN
@@ -43,7 +34,8 @@ titles for validation. Some links looked different at first, but once
 we cleaned them they turned into titles we already had in validation.
 We removed those 91 rows from training. An article can have a different
 web address and still leave the model with the same input, so checking
-for repeated titles mattered even after we removed duplicate URLs.”
+for repeated titles mattered even after we removed duplicate URLs. Now
+Jason will introduces how the model works in details”
 
 
 JASON YANG | 1:32–3:34
@@ -86,8 +78,9 @@ So the mixture was our best local model. Its lead over the pooled
 ensemble was small, just 14 more correct predictions. After choosing
 it, we refit it on all 10,000 links for the official benchmark. The
 leaderboard uses a separate set of hidden titles. There, our final
-model scored [TEAM SCORE] percent, and the course baseline was 75.5
-percent.”
+model scored 85.56 percent, and the course baseline was 75.5
+percent. Now Chen will talks about what helped the model to make
+the better predictions.”
 
 
 CHEN CHEN | 3:34–6:00

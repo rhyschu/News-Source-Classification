@@ -7,14 +7,6 @@ INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\base\article.cls
 INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\base\size10.clo
 INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\base\size10.clo
 INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\base\size10.clo
-INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\natbib\natbib.sty
-INPUT .\neurips_2026.sty
-INPUT neurips_2026.sty
-INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\environ\environ.sty
-INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\environ\environ.sty
-INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\trimspaces\trimspaces.sty
-INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\trimspaces\trimspaces.sty
-INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\natbib\natbib.sty
 INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\geometry\geometry.sty
 INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\geometry\geometry.sty
 INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\graphics\keyval.sty
@@ -28,10 +20,7 @@ INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\geometry\geometry.cf
 INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\geometry\geometry.cfg
 INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\base\fontenc.sty
 INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\base\fontenc.sty
-INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\psnfss\t1ptm.fd
-INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\psnfss\t1ptm.fd
-INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\psnfss\t1ptm.fd
-INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\fonts\tfm\adobe\times\ptmr8t.tfm
+INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\fonts\tfm\jknappen\ec\ecrm1000.tfm
 INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\amsmath\amsmath.sty
 INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\amsmath\amsmath.sty
 INPUT C:\Users\Rhys\AppData\Local\Programs\MiKTeX\tex\latex\amsmath\amsopn.sty
