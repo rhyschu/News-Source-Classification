@@ -10,7 +10,7 @@ The repository root contains the final collection-aware Mixture. Both model vers
 | `experiments/ablate_style.py` | Evaluate the effect of the Mixture's style features. |
 | `results/` | Saved Mixture validation and ablation results. |
 | `tested baseline/`, `templates/` | Original course materials. |
-| `pdf/`, `video/` | Report and video materials. |
+| `pdf/` | Report materials. |
 
 Run these commands from the repository root:
 
